@@ -1,47 +1,34 @@
-# VİRAJ — İki Ada
+# VİRAJ — İki Ada & Minato-yama (Japonya Açık Dünya Genişlemesi)
 
-VİRAJ, tarayıcıda çalışan üç boyutlu bir sürüş oyunu. Dağ Adası ve Mercan Adası’nda 12 güzergâh boyunca yaklaşık 14,65 km yol keşfedebilirsin.
+Oyun **Akagi Firkete Tırmanışı** üzerinde başlar. **Esc → Simge Noktalara Git** menüsünden Kuroshio Touge, Aso Orman İnişi, Falez Kıyısı veya şehir merkezine geçebilirsin. Eski başlangıç noktası aynı menüde **Dağ Adası** adıyla duruyor.
 
-Başlangıçta düz gidersen Avrasya Tüneli’nden Mercan Adası’na çıkarsın. Sağdaki sahil yolunu takip edersen kuzeydeki 15 Temmuz Şehitler Köprüsü’ne, sola dönersen güneydeki Fatih Sultan Mehmet Köprüsü’ne ulaşırsın. İstanbul’dan esinlenen bu üç geçişin her birinde iki gidiş ve iki dönüş şeridi var.
+## Minato-yama
 
-**H** tuşuyla açılan bölge haritasında turkuaz çizgi tüneli, kırmızı çizgiler köprüleri gösterir. Mercan Adası’nda Fener Bulvarı’nı batıya doğru izleyerek deniz fenerine yaklaşabilir veya Kartal Sırtı’na tırmanabilirsin.
+- Yeniden çizilen 36 rota ile iki köprü ve Aqua-Line bağlantısının toplamı yaklaşık 215 km. Kuzeydeki dağ yolları deniz seviyesinden yaklaşık 388 m yüksekliğe çıkıyor.
+- Kıyı viyadükleri, orman içi S virajları, eğimli kavşaklar ve ters yöne dönen dar dağ yolları var. Yakın harita, virajları vektör çizgileriyle gösterir.
+- Yakın ve uzak takip kameraları drift sırasında kayma açısını ve yol eğimini izler. Kaput kamerası doğrudan araca bağlıdır.
 
-![Seyir Yolu'ndan göle doğru iniş](Viraj.jpg)
+## Sürüş mekaniği
 
-**[Tarayıcıda oyna](https://willmrl.github.io/viraj/)**
+**Esc → Sürüş mekaniği** bölümünde Klasik veya Gerçekçi seç. Seçim tarayıcıda saklanır. Klasik, önceki sürüş ayarlarını kullanır. Gerçekçi, altı ileri otomatik şanzıman, ön ve arka lastik tutuşu, eğim ve ağırlık transferiyle çalışır. Viraja girmeden frenle, arka taraf kayarsa ters yöne kısa direksiyon hareketleriyle düzelt.
 
-## Bilgisayarda oyna
+İki modda da gaz verirken **Shift** tuşunu basılı tutarak nitro kullanabilirsin. Dokunmatik ekranda Gaz ve NİTRO düğmelerine birlikte bas. Fren, el freni veya gazı bırakmak nitroyu keser. Tam depo 4 saniye sürer. 2 saniyelik beklemeden sonra boş depo 10 saniyede dolar. Depo biterse tekrar kullanmadan önce nitro tuşunu bırak.
 
-Depoyu ZIP olarak indir, arşivi bir klasöre çıkar ve `index.html` dosyasını WebGL destekli bir tarayıcıda aç. Dokular ve oyun motoru pakete dahil. Yerel sunucu veya internet bağlantısı gerekmez.
+## Kontroller
 
 | Tuş | İşlev |
 | --- | --- |
-| W / S veya ↑ / ↓ | Gaz, fren ve geri vites |
-| A / D veya ← / → | Direksiyon |
+| W / A / S / D veya yön tuşları | Gaz, direksiyon, fren ve geri |
 | Boşluk | El freni |
-| C | Üç kamera arasında geçiş |
-| H | Bölge haritası |
-| G | Yüksek Grafik Modu’nu aç veya kapat |
+| W + Shift | Nitro |
+| C | Yakın takip, uzak takip ve kaput |
 | R | En yakın yola dön |
-| M | Motor sesini aç veya kapat |
-| Esc / P | Duraklat veya devam et |
+| H | Bölge haritası |
+| G | Yüksek grafik |
+| T / B / M | Günün saati, araç boyası, ses |
+| Esc | Duraklatma, bölge seçimi, güçlü drift ayarı ve Boğaz zaman turu |
 
-Dokunmatik ekranda sürüş düğmelerini kullanabilir ve mini haritaya dokunarak tüm bölgeyi görebilirsin.
+## Bilgisayarda Oyna
 
-## Yüksek Grafik Modu
+`index.html` dosyasını WebGL destekli bir tarayıcıda aç. Yerel sunucu veya internet bağlantısı gerekmez.
 
-**G** tuşuna bas veya duraklatma menüsündeki **Yüksek Grafik Modu** anahtarına dokun. Sürüş konumun değişmez. İlk açılışta standart mod kullanılır. Tarayıcı yerel depolamaya izin veriyorsa oyun son seçimini hatırlar.
-
-Yüksek modda köprülerin kuleleri, askı kabloları ve korkulukları daha ayrıntılıdır. Su yüzeyi kıyıları ve köprüleri yansıtır. Tünelde ışıklar araç ve yol yüzeyine yansır. Otomobil, standart sedanın tekerleklerini ve sürüş fiziğini kullanan bir GT gövdeye geçer.
-
-Bu mod daha fazla grafik belleği ve işlem gücü kullanır. İlk geçişte modeller ve gölgelendiriciler hazırlanırken kısa bir duraklama olabilir. Akıcılık azalırsa aynı anahtarla standart moda dönebilirsin.
-
-![Yüksek Grafik Modu açıkken 15 Temmuz Şehitler Köprüsü](docs/kopru.jpg)
-
-![Avrasya Tüneli içindeki aydınlatmalar ve GT gövde](docs/tunel.jpg)
-
-## Kaynaklar
-
-Oyun Three.js kullanır. [Three.js lisansı](LICENSE) ve [doku kaynakları](TEXTURES.txt) depoda yer alıyor.
-
-Araç modeli [Net Forge Asset Library Files 0.2.0](https://www.npmjs.com/package/@netforge/asset-library-files/v/0.2.0) paketindeki `lowpoly/sedan_sports.glb` dosyasından uyarlandı ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). Geometri `sedan.js` içinde yerel olarak saklanıyor. Dört tekerlek aynı lastik ve jant geometrisini paylaşıyor.
