@@ -3,13 +3,41 @@
 function createHighGraphics({
  T,scene,camera,renderer,sun,ambient,sky,lake,earth,images,crossings,approach,deck,
  buildings,structures,pavements,standardOnly,oldBody,car,enamel,windowTint,trim,
- brake,alloy,contact,vehiclePose,noiseGLSL,box,quad,tri,bake,texture
+ brake,alloy,contact,vehiclePose,noiseGLSL,box,quad,tri,bake,texture,
+ atmosphere,getPaintPreset
 }){
  const V=T.Vector3,{sin,cos,abs,PI}=Math;
  const detail=new T.Group(),coachwork=new T.Group();
  scene.add(detail);car.add(coachwork);
  const swaps=[];
  function replacement(mesh,material){swaps.push([mesh,mesh.material,material])}
+
+ // Materyal bazlı geometri birleştirici (GT gövdedeki ~45 draw call'ı ~6'ya indirir)
+ function mergeCoachwork(entries){
+  const converted=[];
+  let totalVerts=0;
+  for(const item of entries){
+   const g=item.geom.index?item.geom.toNonIndexed():item.geom.clone();
+   if(item.matrix)g.applyMatrix4(item.matrix);
+   if(!g.attributes.normal)g.computeVertexNormals();
+   totalVerts+=g.attributes.position.count;
+   converted.push(g);
+   item.geom.dispose();
+  }
+  const pos=new Float32Array(totalVerts*3),norm=new Float32Array(totalVerts*3);
+  let off=0;
+  for(const g of converted){
+   pos.set(g.attributes.position.array,off);
+   norm.set(g.attributes.normal.array,off);
+   off+=g.attributes.position.array.length;
+   g.dispose();
+  }
+  const merged=new T.BufferGeometry();
+  merged.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  merged.setAttribute('normal',new T.Float32BufferAttribute(norm,3));
+  return merged
+ }
+
  // Merge steelwork in batches. Each section has its own bounding sphere.
  const galvanized=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.46,metalness:.24});
  const luminous=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
@@ -33,7 +61,6 @@ function createHighGraphics({
  const silver=0xdce2e1,graphite=0x38434a,steel=0x829097;
  const bridgeDeck=x=>deck(approach(x),false);
  for(const [i,z] of crossings.entries()){
-  // Median end caps, steel expansion joints and cat's eyes.
   const road=(x,w,h)=>new V(x,deck(approach(x),i===1)+h,z+w);
   for(const x of [-488,-1352]){
    box(road(x,0,.415),.92,.71,.9,0xffb239);
@@ -53,7 +80,6 @@ function createHighGraphics({
  for(const z of [crossings[0],crossings[2]]){
   const north=z<0,accent=north?0xb52921:0x13567b;
   const pt=(x,w,h)=>new V(x,bridgeDeck(x)+h,z+w);
-  // The saddles, cap beams and suspension cables meet at the same elevation.
   const peak=north?105:116;
   for(const x of [-664,-1176]){
    for(const side of [-1,1]){
@@ -65,7 +91,6 @@ function createHighGraphics({
     box(column(29),9.6,2,8.4,graphite);
     box(column((peak+32)/2),6.8,peak-26,4.4,silver);
     for(const s of [-1,1]){
-     // Dark recessed webs, projecting flanges and maintenance decks.
      box(column((peak+30)/2,3.41*s),.12,peak-30,2.75,steel);
      for(const t of [-1,1])box(column((peak+30)/2,s*3.52,t*1.66),.43,peak-28,.4,silver);
      box(column((peak+30)/2,0,s*2.21),4.6,peak-29,.1,0x9da8ae)
@@ -112,7 +137,6 @@ function createHighGraphics({
       box(foot,1.12,2.2,.86,steel)
      }
     }
-    // Box girder edge and trussed inspection walk.
     for(const h of [-2.3,-.5])girder(pt(x,w,h),pt(x+8,w,h),.34,3,steel);
     for(const t of [0,4])girder(pt(x+t,w,-2.3),pt(x+t+2,w,-.5),.25,.32,silver);
     girder(pt(x,w,1.52),pt(x+8,w,1.52),.12,.12,steel);
@@ -198,8 +222,6 @@ function createHighGraphics({
  }
  batch();
 
- // A broken line of granite outcrops softens the straight edges of the
- // height field. Keep the rocks beyond the drivable shoreline.
  const boulder=new T.IcosahedronGeometry(1,1);
  const stone=new T.MeshStandardMaterial({map:images.rock,normalMap:images.stoneN,
   normalScale:new T.Vector2(.5,.5),roughness:.9,color:0xbfc0b6});
@@ -221,7 +243,6 @@ function createHighGraphics({
   detail.add(shore)
  }
 
- // Material variants share the original maps, leaving the standard shaders untouched.
  function surface(material,code){
   material.onBeforeCompile=shader=>{
    shader.uniforms.vehicle={value:vehiclePose};
@@ -240,9 +261,8 @@ function createHighGraphics({
   outgoingLight=mix(vec3(.19,.16,.11),outgoingLight,smoothstep(-5.,-.5,worldPoint.y));
  `);
  scene.children.filter(o=>o.material===earth).forEach(o=>replacement(o,ground));
- // Fade only foliage that obstructs the chase camera, using screen-door
- // transparency so the vegetation can keep writing depth.
- const trees=scene.children.filter(o=>o.material?.map===images.pines);
+
+ const trees=scene.children.filter(o=>o.material&&o.material.map===images.pines);
  if(trees.length){
   const original=trees[0].material;
   const needles=original.clone();
@@ -265,6 +285,7 @@ function createHighGraphics({
   };
   for(const tree of trees)replacement(tree,needles)
  }
+
  const cladding=surface(new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.78}),`
   vec2 uvPanel=vec2(worldPoint.x,worldPoint.y);
   float grain=noise2((uvPanel+vec2(0.,worldPoint.z))*72.);
@@ -284,10 +305,9 @@ function createHighGraphics({
   }
  `);
  for(const mesh of structures)replacement(mesh,cladding);
+
  const deckNormals=[];
  for(const [i,mesh] of pavements.entries()){
-  // Preserve the winding of the deck while interpolating the slope at
-  // shared edges. Otherwise highlights jump every four metres.
   const {normal:original,position}=mesh.geometry.attributes;
   const normal=original.clone();
   for(let j=0;j<position.count;j++){
@@ -325,22 +345,33 @@ function createHighGraphics({
   `))
  }
 
+ // Yüksek grafik gökyüzü — Gündüz / Altın Saat / Gece atmosferiyle tam uyumlu
  const daylight=sky.material.clone();
  daylight.uniforms.horizon=sky.material.uniforms.horizon;
- daylight.fragmentShader=daylight.fragmentShader.replace('gl_FragColor=vec4(alpine(normalize(d)),1.);',`
+ daylight.uniforms.uSunset=atmosphere.uSunset;
+ daylight.uniforms.uNight=atmosphere.uNight;
+ daylight.uniforms.uSunDir=atmosphere.uSunDir;
+ daylight.fragmentShader=daylight.fragmentShader.replace('gl_FragColor=vec4(skyCol,1.);',`
   vec3 dir=normalize(d);
-  float sun=clamp(dot(dir,normalize(vec3(-.63,.54,-.8))),0.,1.);
-  vec3 color=alpine(dir)*vec3(1.02,.995,.99);
-  color+=vec3(1.,.74,.44)*(.39*pow(sun,12.)+1.6*pow(sun,180.)+3.*pow(sun,2500.));
+  float sunDot=clamp(dot(dir,normalize(uSunDir)),0.,1.);
+  vec3 sunTint=mix(vec3(1.,.74,.44),vec3(1.,.46,.16),uSunset);
+  vec3 color=skyCol;
+  color+=sunTint*(.36*pow(sunDot,12.)+1.45*pow(sunDot,180.)+2.8*pow(sunDot,2500.))*(1.-uNight);
   gl_FragColor=vec4(color,1.);`);
  replacement(sky,daylight);
- // Mirror the main view across sea level. An oblique near plane clips submerged geometry.
+
+ // Düzlemsel su yansıması — G aç/kapa döngülerinde güvenli yeniden oluşturma
  const mirror=new T.PerspectiveCamera(),mirrorVP=new T.Matrix4(),clipPlane=new T.Plane();
  const clip=new T.Vector4(),corner=new T.Vector4(),look=new V(),up=new V(0,1,0);
- const reflection=new T.WebGLRenderTarget(768,432);
+ let reflection=new T.WebGLRenderTarget(768,432);
  const sea=lake.material.clone();
  sea.uniforms.horizon=lake.material.uniforms.horizon;
  sea.uniforms.clock=lake.material.uniforms.clock;
+ sea.uniforms.fogColor=lake.material.uniforms.fogColor;
+ sea.uniforms.fogDensity=lake.material.uniforms.fogDensity;
+ sea.uniforms.uSunset=atmosphere.uSunset;
+ sea.uniforms.uNight=atmosphere.uNight;
+ sea.uniforms.uSunDir=atmosphere.uSunDir;
  sea.uniforms.reflection={value:reflection.texture};
  sea.uniforms.mirrorVP={value:mirrorVP};
  sea.uniforms.showMirror={value:false};
@@ -353,21 +384,27 @@ function createHighGraphics({
   vec2 drift=vec2(wave-.5,ripple-.5)*vec2(.023,.065)*mix(.14,1.,detailFade);
   vec3 reflectedScene=texture2D(reflection,clamp(uv+drift,vec2(.004),vec2(.996))).rgb;
   float fresnel=pow(1.-abs(ray.y),4.);
-  vec3 deep=mix(vec3(.004,.065,.108),vec3(.012,.25,.24),smoothstep(270.,409.,abs(p.x+920.)));
+  vec3 deepDay=mix(vec3(.004,.065,.108),vec3(.012,.25,.24),smoothstep(270.,409.,abs(p.x+920.)));
+  vec3 deep=mix(deepDay,vec3(.002,.012,.028),uNight);
   water=mix(deep,showMirror?reflectedScene:alpine(reflected),.22+.6*fresnel);
   water*=1.+.48*(wave-.5)*detailFade;
-  water+=vec3(1.,.8,.54)*sun*pow(max(0.,wave+ripple-.44),7.)*.36*detailFade;
+  vec3 sunGlint=mix(vec3(1.,.8,.54),vec3(1.,.52,.22),uSunset)*(1.-uNight*.75);
+  water+=sunGlint*sun*pow(max(0.,wave+ripple-.44),7.)*.38*detailFade;
   float coast=abs(abs(p.x+920.)-389.);
   float foam=1.-smoothstep(1.,7.,coast+3.*(ripple-.5));
-  if(abs(p.z)<480. && abs(p.z)>16.)water+=vec3(.46,.62,.56)*foam*smoothstep(.47,.69,wave);
-  water=mix(water,vec3(.38,.54,.66),smoothstep(370.,1380.,d));`);
+  if(abs(p.z)<480. && abs(p.z)>16.)water+=vec3(.46,.62,.56)*(1.-uNight*.7)*foam*smoothstep(.47,.69,wave);`);
  replacement(lake,sea);
+
  function reflectWater(){
   const p=camera.position;
   sea.uniforms.showMirror.value=false;
-  if(p.y<=-4.9||p.x>90||(abs(p.z)<11&&approach(p.x)>50))return;
+  if(p.y<=-4.9||(p.z>-900&&p.x>90)||(abs(p.z)<11&&approach(p.x)>50))return;
   camera.getWorldDirection(look);look.y*=-1;
-  if(p.x>-380&&look.x>.68&&abs(p.z)<300)return;
+  if(p.z>-900&&p.x>-380&&look.x>.68&&abs(p.z)<300)return;
+  if(!reflection){
+   reflection=new T.WebGLRenderTarget(768,432);
+   sea.uniforms.reflection.value=reflection.texture;
+  }
   mirror.position.set(p.x,-10-p.y,p.z);
   mirror.up.set(0,-1,0);mirror.lookAt(look.add(mirror.position));mirror.updateMatrixWorld();
   const projection=mirror.projectionMatrix.copy(camera.projectionMatrix);
@@ -385,7 +422,13 @@ function createHighGraphics({
   sea.uniforms.showMirror.value=true
  }
 
- // Smooth cross sections for the GT body. Keep the shared sedan wheels and hubs.
+ // GT gövde — materyal bazlı birleştirme ile minimum draw call
+ const gtBuckets=new Map();
+ function queueGT(geom,material,matrix){
+  let arr=gtBuckets.get(material);
+  if(!arr){arr=[];gtBuckets.set(material,arr)}
+  arr.push({geom,matrix});
+ }
  function loft(rows,material,steps=64){
   const verts=[],idx=[];
   for(const [y,w,front,rear,power] of rows){
@@ -402,7 +445,7 @@ function createHighGraphics({
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(verts,3));
   geometry.setIndex(idx);geometry.computeVertexNormals();
-  coachwork.add(new T.Mesh(geometry,material))
+  queueGT(geometry,material,null)
  }
  loft([[.15,.89,-2.19,2.24,.36],[.18,.93,-2.26,2.25,.33],[.25,.94,-2.24,2.23,.33],
   [.36,.92,-2.21,2.22,.36],[.57,.93,-2.18,2.18,.37]],trim);
@@ -416,7 +459,7 @@ function createHighGraphics({
   [1.46,.38,-.11,.49,.78],[1.466,.001,.2,.21,.9]],enamel);
  function tube(points,r,material){
   const path=new T.CatmullRomCurve3(points.map(p=>new V(...p)));
-  coachwork.add(new T.Mesh(new T.TubeGeometry(path,24,r,8),material))
+  queueGT(new T.TubeGeometry(path,24,r,8),material,null)
  }
  const led=new T.MeshBasicMaterial({color:0xffddd0});
  const lens=new T.MeshPhongMaterial({color:0x470008,shininess:70});
@@ -447,8 +490,12 @@ function createHighGraphics({
   line([[.37,.701,-2.213],[.76,.744,-2.139],[.9,.805,-1.934]],.025,led);
   for(const x of [.576,.719]){
    for(const [r,depth,m] of [[.068,2.168,alloy],[.055,2.176,carbon]]){
-    const pipe=new T.Mesh(new T.CylinderGeometry(r,r,.218,24),m);
-    pipe.rotation.x=PI/2;pipe.position.set(s*x,.266,depth);coachwork.add(pipe)
+    const mat4=new T.Matrix4().compose(
+     new V(s*x,.266,depth),
+     new T.Quaternion().setFromEuler(new T.Euler(PI/2,0,0)),
+     new V(1,1,1)
+    );
+    queueGT(new T.CylinderGeometry(r,r,.218,20),m,mat4)
    }
   }
  }
@@ -458,27 +505,39 @@ function createHighGraphics({
   tube([[s*.443,.34,2.253],[s*.646,.36,2.25],[s*.81,.368,2.223],[s*.9,.345,2.166]],.035,trim);
   tube([[s*.56,.401,2.25],[s*.72,.41,2.237],[s*.849,.42,2.197]],.014,lens)
  }
+ const badgeMat4=new T.Matrix4().makeTranslation(0,.714,2.34);
+ queueGT(new T.TorusGeometry(.056,.009,8,28),alloy,badgeMat4);
+
+ for(const [mat,list] of gtBuckets.entries()){
+  coachwork.add(new T.Mesh(mergeCoachwork(list),mat));
+ }
  for(let j=-3;j<=3;j++)box(new V(j*.135,.21,2.168),.027,.134,.226,0x121417);
  coachwork.add(bake());
- const badge=new T.Mesh(new T.TorusGeometry(.056,.009,8,32),alloy);
- badge.position.set(0,.714,2.34);coachwork.add(badge);
-
  coachwork.traverse(o=>{if(o.isMesh)o.receiveShadow=true});
- // One fullscreen pass for contact shading, highlight diffusion and color grading.
+
+ // Dinamik camNear/camFar üniformalı SSAO + Bloom + Renk Düzeltme
  const depthOK=renderer.capabilities.isWebGL2||renderer.extensions.has('WEBGL_depth_texture');
  const size=new T.Vector2(),pixel=new T.Vector2();
- let target;
+ let target=null;
  const screen=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,1);
  const grade=new T.ShaderMaterial({
-  uniforms:{frame:{value:null},depthMap:{value:null},pixel:{value:pixel}},
+  uniforms:{
+   frame:{value:null},
+   depthMap:{value:null},
+   pixel:{value:pixel},
+   camNear:{value:0.35},
+   camFar:{value:1650}
+  },
   depthTest:false,depthWrite:false,
   vertexShader:'varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:`
    varying vec2 st;
    uniform sampler2D frame,depthMap;
    uniform vec2 pixel;
+   uniform float camNear,camFar;
    float distanceAt(vec2 uv){
-    return .06/max(.000034,1.-texture2D(depthMap,uv).r*.9999667);
+    float d=texture2D(depthMap,uv).r;
+    return (camNear*camFar)/max(.0001,camFar-d*(camFar-camNear));
    }
    void main(){
     vec3 color=texture2D(frame,st).rgb;
@@ -503,13 +562,17 @@ function createHighGraphics({
    }`
  });
  screen.add(new T.Mesh(new T.PlaneGeometry(2,2),grade));
+
  function render(){
-  // Inside the covered section, replace sunlight with the moving pools of light.
   const p=car.position;
-  const inside=abs(p.z)<11?T.MathUtils.smoothstep(approach(p.x),49,62):0;
-  const passing=.5+.5*cos((p.x-2)*PI/6);
-  sun.intensity=3.3-inside*2.85;
-  ambient.intensity=1.22+inside*(.25+passing*.77);
+  const insideAvrasya=abs(p.z)<11?T.MathUtils.smoothstep(approach(p.x),49,62):0;
+  const insideAqua=(window.VIRAJ_JAPAN&&window.VIRAJ_JAPAN._tunnelFactor)?window.VIRAJ_JAPAN._tunnelFactor(p.x,p.z):0;
+  const inside=Math.max(insideAvrasya,insideAqua);
+  const passing=.5+.5*cos(((insideAqua>insideAvrasya?p.z:p.x)-2)*PI/6);
+  const baseSun=atmosphere.baseSunIntensity;
+  const baseAmb=atmosphere.baseAmbientIntensity;
+  sun.intensity=baseSun*(1-inside*.86);
+  ambient.intensity=baseAmb+inside*(.32+passing*.72);
   reflectWater();
   if(!depthOK){renderer.render(scene,camera);return}
   renderer.getDrawingBufferSize(size);
@@ -518,40 +581,34 @@ function createHighGraphics({
     depthTexture:new T.DepthTexture(size.x,size.y),
     samples:renderer.capabilities.isWebGL2&&size.x*size.y<2800000?Math.min(4,renderer.capabilities.maxSamples):0
    });
-   grade.uniforms.frame.value=target.texture;grade.uniforms.depthMap.value=target.depthTexture
+   grade.uniforms.frame.value=target.texture;
+   grade.uniforms.depthMap.value=target.depthTexture
   }
-  target.setSize(size.x,size.y);pixel.set(1/size.x,1/size.y);
+  target.setSize(size.x,size.y);
+  pixel.set(1/size.x,1/size.y);
+  grade.uniforms.camNear.value=camera.near;
+  grade.uniforms.camFar.value=camera.far;
   renderer.setRenderTarget(target);renderer.render(scene,camera);
   renderer.setRenderTarget(null);renderer.render(screen,ortho)
  }
+
  function setEnabled(on){
   detail.visible=coachwork.visible=on;
   for(const mesh of [...standardOnly,...oldBody])mesh.visible=!on;
   for(const [mesh,normal,high] of swaps)mesh.material=on?high:normal;
   for(const [geometry,original,smoothed] of deckNormals)geometry.setAttribute('normal',on?smoothed:original);
   contact.position.y=on?.104:.031;
-  enamel.reflectivity=on?.113:.082;
-  enamel.color.setHex(on?0xf94608:0xff6106);
-  enamel.emissive.setHex(on?0x3c0a00:0x721500);
+  enamel.reflectivity=on?.12:.082;
+  const paint=getPaintPreset?getPaintPreset():{color:0xff6106,emissive:0x721500,highColor:0xf94608,highEmissive:0x3c0a00};
+  enamel.color.setHex(on?paint.highColor:paint.color);
+  enamel.emissive.setHex(on?paint.highEmissive:paint.emissive);
   windowTint.reflectivity=on?.232:.21;
-  scene.fog.density=on?.00096:.00172;
-  scene.fog.color.setHex(on?0x93aebe:0x8196a5);
-  ambient.intensity=on?1.22:1.44;
-  sun.color.setHex(on?0xffddb0:0xffe4bb);
-  sun.intensity=on?3.3:2.55;
-  if(on){
-   sun.target.position.set(-820,20,0);
-   sun.position.set(-2210,1210,-1760)
-  }else{
-   sun.target.position.set(0,34,0);sun.position.set(-1100,964,-736);
+  if(!on){
    if(target){target.dispose();target=null}
-   reflection.dispose()
+   if(reflection){reflection.dispose();reflection=null}
   }
-  const shadow=sun.shadow.camera;
-  shadow.right=on?1500:820;shadow.left=-shadow.right;
-  shadow.top=on?950:660;shadow.bottom=-shadow.top;
-  shadow.far=on?4400:3000;
-  shadow.updateProjectionMatrix();sun.shadow.needsUpdate=true
+  sun.shadow.needsUpdate=true
  }
  return {render,setEnabled}
 }
+
