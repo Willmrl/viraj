@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>Viraj • Dağ Bölgesi</title>
+<title>Viraj • İki Ada</title>
 <style>
 *{box-sizing:border-box}body{margin:0;overflow:hidden;background:#89c9ec;color:white;font:600 15px "Segoe UI",sans-serif;user-select:none;touch-action:none}
 #world,.shade{position:fixed;inset:0}.shade{pointer-events:none;background:linear-gradient(#09294044,transparent 22%,transparent 67%,#08182370)}
@@ -35,9 +35,20 @@ nav{gap:5px}nav button{width:36px;height:36px}strong{font-size:22px}i{height:20p
 #loading b:before{content:"";display:block;width:45%;height:100%;background:#ffb334;animation:load 1.1s ease-in-out infinite alternate}
 @keyframes load{to{transform:translateX(123%)}}
 @media(prefers-reduced-motion:reduce){#loading b:before{animation:none;width:100%}}
+#map.wide{width:min(78vw,75vh,460px);left:50%;bottom:50%;transform:translate(-50%,50%);z-index:2}
+#overlay{z-index:4;touch-action:pan-y}section{touch-action:pan-y}
+#quality{display:flex;text-align:left;justify-content:space-between;gap:12px;padding:12px 14px;height:auto;background:#1e374b;margin:0 0 18px}
+#quality small{display:block;color:#c0d5e5;margin-top:4px;font-size:11px}
+#quality b{display:block;width:42px;height:24px;border-radius:16px;background:#607589;padding:3px;flex:none}
+#quality b:before{content:"";display:block;width:18px;height:18px;border-radius:50%;background:white;transition:transform .16s}
+#quality[aria-checked=true]{border-color:#ffb238}
+#quality[aria-checked=true] b{background:#ffae26}
+#quality[aria-checked=true] b:before{transform:translateX(18px)}
+#quality:focus-visible{outline:2px solid white}
+@media(max-height:550px){section{padding:16px}section p{display:none}h2{font-size:20px;margin-bottom:10px}}
 </style>
 <canvas id="world"></canvas><div class="shade"></div>
-<header><i></i><strong>VİRAJ</strong><div class="route">Dağ Bölgesi<small id="lap">Serbest sürüş</small></div></header>
+<header><i></i><strong>VİRAJ</strong><div class="route">İki Ada<small id="lap">Serbest sürüş</small></div></header>
 <nav>
 <button id="sound" title="Ses (M)" aria-label="Sesi aç veya kapat"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path id="waves" d="M16 9l6 6m0-6-6 6"/></svg></button>
 <button id="cam" title="Kamera (C)" aria-label="Kamera değiştir"><svg viewBox="0 0 24 24"><path d="M2 8h5l2-3h6l2 3h5v12H2Z"/><circle cx="12" cy="13.5" r="3.6"/></svg></button>
@@ -45,9 +56,12 @@ nav{gap:5px}nav button{width:36px;height:36px}strong{font-size:22px}i{height:20p
 <button id="pause" title="Duraklat (Esc)" aria-label="Duraklat"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></svg></button>
 </nav>
 <canvas title="Bölge haritası (H)" style="cursor:pointer" id="map" width="420" height="420"></canvas><canvas id="dial" width="480" height="480"></canvas>
-<footer><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Sürüş</span><span><kbd>Boşluk</kbd> El freni</span><span><kbd>C</kbd> Kamera</span><span><kbd>H</kbd> Harita</span></footer>
+<footer><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Sürüş</span><span><kbd>Boşluk</kbd> El freni</span><span><kbd>C</kbd> Kamera</span><span><kbd>H</kbd> Harita</span><span><kbd>G</kbd> Grafik</span></footer>
 <div id="touch"><button data-k="KeyA">◀</button><button data-k="KeyD">▶</button><button data-k="Space">El freni</button><button data-k="KeyS">Fren</button><button data-k="KeyW">Gaz</button></div>
 <div id="toast" hidden></div>
-<div id="overlay" hidden><section><h2>Oyun duraklatıldı</h2><p>Gaz / Fren ve geri <kbd>W / S</kbd></p><p>Direksiyon <kbd>A / D</kbd></p><p>El freni <kbd>Boşluk</kbd></p><p>Kamera <kbd>C</kbd></p><p>Yola dön <kbd>R</kbd></p><p>Motor sesi <kbd>M</kbd></p><p>Bölge haritası <kbd>H</kbd></p><button id="go">Devam et</button><button id="restart">Yeniden başla</button></section></div>
-<div id="loading" role="status"><div><i></i><strong>VİRAJ</strong></div><span>Dağ Bölgesi yükleniyor…</span><b></b></div>
-<script src="build/three.min.js"></script><script src="textures.js"></script><script src="game.js"></script></html>
+<div id="overlay" hidden><section><h2>Oyun duraklatıldı</h2>
+<button id="quality" role="switch" aria-checked="false" aria-label="Yüksek Grafik Modu">
+<span>Yüksek Grafik Modu <small id="qualityInfo">Kapalı · G tuşuyla değiştir</small></span><b aria-hidden="true"></b>
+</button><p>Gaz / Fren ve geri <kbd>W / S</kbd></p><p>Direksiyon <kbd>A / D</kbd></p><p>El freni <kbd>Boşluk</kbd></p><p>Kamera <kbd>C</kbd></p><p>Yola dön <kbd>R</kbd></p><p>Motor sesi <kbd>M</kbd></p><p>Bölge haritası <kbd>H</kbd></p><button id="go">Devam et</button><button id="restart">Yeniden başla</button></section></div>
+<div id="loading" role="status"><div><i></i><strong>VİRAJ</strong></div><span>İki Ada yükleniyor…</span><b></b></div>
+<script src="build/three.min.js"></script><script src="textures.js"></script><script src="sedan.js"></script><script src="graphics.js"></script><script src="game.js"></script></html>
