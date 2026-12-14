@@ -1,0 +1,22 @@
+VİRAJ — Göl Yolu
+
+The following Poly Haven assets are included as compressed WebP textures in
+textures.js, so the game can be played offline. Source assets are licensed
+under CC0 (https://polyhaven.com/license).
+
+Alps Field (panoramic sky, water and bodywork reflections)
+https://polyhaven.com/a/alps_field
+
+Clean Asphalt (base color and OpenGL normal map)
+https://polyhaven.com/a/clean_asphalt
+
+Rock Face 04 (base color and OpenGL normal map)
+https://polyhaven.com/a/rock_face_04
+
+Leafy Grass (ground cover)
+https://polyhaven.com/a/leafy_grass
+
+Gravelly Sand (road shoulder)
+https://polyhaven.com/a/gravelly_sand
+
+The pine and wild grass atlases were procedurally drawn for this game.
