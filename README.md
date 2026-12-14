@@ -4,6 +4,8 @@ VİRAJ, tarayıcıda çalışan üç boyutlu bir sürüş oyunu. Göl kıyısın
 
 ![Seyir Yolu'ndan göle doğru iniş](Viraj.jpg)
 
+**[Tarayıcıda oyna](https://willmrl.github.io/viraj/)**
+
 ## Bilgisayarda oyna
 
 Depoyu ZIP olarak indir, arşivi bir klasöre çıkar ve `index.html` dosyasını WebGL destekli bir tarayıcıda aç. Dokular ve oyun motoru pakete dahil. Yerel sunucu veya internet bağlantısı gerekmez.
