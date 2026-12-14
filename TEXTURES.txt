@@ -1,22 +1,26 @@
-VİRAJ — Göl Yolu
+VİRAJ — İki Ada & Minato-yama
 
-The following Poly Haven assets are included as compressed WebP textures in
-textures.js, so the game can be played offline. Source assets are licensed
+The following Poly Haven assets are included as compressed, resolution-optimized
+WebP textures in textures.js, so the game can be played offline with lower GPU
+memory usage across desktop and mobile devices. Source assets are licensed
 under CC0 (https://polyhaven.com/license).
 
-Alps Field (panoramic sky, water and bodywork reflections)
+Alps Field (panoramic sky, water and bodywork reflections — 4096x1088)
 https://polyhaven.com/a/alps_field
 
-Clean Asphalt (base color and OpenGL normal map)
+Clean Asphalt (base color and OpenGL normal map — 1024x1024)
 https://polyhaven.com/a/clean_asphalt
 
-Rock Face 04 (base color and OpenGL normal map)
+Rock Face 04 (base color and OpenGL normal map — 1024x1024)
 https://polyhaven.com/a/rock_face_04
 
-Leafy Grass (ground cover)
+Leafy Grass (ground cover — 1024x1024)
 https://polyhaven.com/a/leafy_grass
 
-Gravelly Sand (road shoulder)
+Gravelly Sand (road shoulder — 1024x1024)
 https://polyhaven.com/a/gravelly_sand
 
-The pine and wild grass atlases were procedurally drawn for this game.
+The pine (2048x1024) and wild grass (2048x256) atlases, plus all 68 Minato-yama
+base building models, 8 3D flora/grass models and 6 roadside prop models were
+procedurally built for this game.
+
